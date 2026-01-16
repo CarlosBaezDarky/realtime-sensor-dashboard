@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoreo de Sensores en Tiempo Real</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .connected {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .disconnected {
+            background: #f44336;
+            color: white;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card h2 i {
+            font-size: 1.8rem;
+        }
+        
+        .value {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .unit {
+            font-size: 1.2rem;
+            color: #666;
+            margin-left: 5px;
+        }
+        
+        .time {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+        
+        .alerts-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .alert {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .alert.high {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .icon {
+            font-size: 2rem;
+            margin-right: 10px;
+        }
+        
+        .temp { color: #e74c3c; }
+        .humidity { color: #3498db; }
+        .pressure { color: #2ecc71; }
+        .co2 { color: #9b59b6; }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .value {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Monitoreo de Sensores en Tiempo Real</h1>
+            <p class="subtitle">Datos simulados actualizándose cada segundo</p>
+            <div id="status" class="status disconnected">Desconectado</div>
+            <p id="connectionInfo" style="margin-top: 10px; color: rgba(255,255,255,0.8);">
+                Esperando conexión...
+            </p>
+        </header>
+        
+        <div class="dashboard">
+            <div class="card">
+                <h2><span class="icon temp">🌡️</span> Temperatura</h2>
+                <div class="value" id="tempValue">--</div>
+                <div class="time" id="tempTime">Última actualización: --</div>
+            </div>
+            
+            <div class="card">
+                <h2><span class="icon humidity">💧</span> Humedad</h2>
+                <div class="value" id="humidityValue">--</div>
+                <div class="time" id="humidityTime">Última actualización: --</div>
+            </div>
+            
+            <div class="card">
+                <h2><span class="icon pressure">🌀</span> Presión</h2>
+                <div class="value" id="pressureValue">--</div>
+                <div class="time" id="pressureTime">Última actualización: --</div>
+            </div>
+            
+            <div class="card">
+                <h2><span class="icon co2">🏭</span> CO₂</h2>
+                <div class="value" id="co2Value">--</div>
+                <div class="time" id="co2Time">Última actualización: --</div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2 style="color: #333; margin-bottom: 20px;">📈 Historial de Temperatura</h2>
+            <canvas id="temperatureChart"></canvas>
+        </div>
+        
+        <div class="alerts-container">
+            <h2 style="color: #333; margin-bottom: 20px;">⚠️ Alertas</h2>
+            <div id="alerts">
+                <div class="alert">No hay alertas activas</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Elementos del DOM
+        const statusEl = document.getElementById('status');
+        const connectionInfo = document.getElementById('connectionInfo');
+        
+        // Elementos para valores
+        const tempValue = document.getElementById('tempValue');
+        const humidityValue = document.getElementById('humidityValue');
+        const pressureValue = document.getElementById('pressureValue');
+        const co2Value = document.getElementById('co2Value');
+        
+        // Elementos para tiempos
+        const tempTime = document.getElementById('tempTime');
+        const humidityTime = document.getElementById('humidityTime');
+        const pressureTime = document.getElementById('pressureTime');
+        const co2Time = document.getElementById('co2Time');
+        
+        // Almacenamiento para gráfico
+        let temperatureData = [];
+        let timestamps = [];
+        const MAX_DATA_POINTS = 20;
+        
+        // Inicializar gráfico
+        const ctx = document.getElementById('temperatureChart').getContext('2d');
+        const temperatureChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: timestamps,
+                datasets: [{
+                    label: 'Temperatura (°C)',
+                    data: temperatureData,
+                    borderColor: '#e74c3c',
+                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                animation: {
+                    duration: 0 // Sin animación para actualizaciones rápidas
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            text: 'Temperatura (°C)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Tiempo'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Conexión WebSocket
+        let ws;
+        let reconnectAttempts = 0;
+        const MAX_RECONNECT_ATTEMPTS = 5;
+        
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/sensors`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                console.log('✅ Conectado al servidor WebSocket');
+                statusEl.textContent = 'Conectado';
+                statusEl.className = 'status connected';
+                connectionInfo.textContent = 'Recibiendo datos en tiempo real...';
+                reconnectAttempts = 0;
+                
+                // Solicitar datos actuales
+                fetch('/api/current')
+                    .then(response => response.json())
+                    .then(data => updateUI(data));
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                console.log('📨 Datos recibidos:', data);
+                updateUI(data);
+            };
+            
+            ws.onclose = function() {
+                console.log('❌ Conexión WebSocket cerrada');
+                statusEl.textContent = 'Desconectado';
+                statusEl.className = 'status disconnected';
+                connectionInfo.textContent = 'Intentando reconectar...';
+                
+                // Intentar reconectar
+                if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                    reconnectAttempts++;
+                    setTimeout(connectWebSocket, 2000 * reconnectAttempts);
+                } else {
+                    connectionInfo.textContent = 'No se pudo reconectar. Recarga la página.';
+                }
+            };
+            
+            ws.onerror = function(error) {
+                console.error('❌ Error WebSocket:', error);
+            };
+        }
+        
+        // Actualizar interfaz con nuevos datos
+        function updateUI(data) {
+            const now = new Date().toLocaleTimeString();
+            
+            // Actualizar valores
+            tempValue.textContent = data.temperature;
+            tempValue.style.color = getColorForTemp(data.temperature);
+            tempTime.textContent = `Última actualización: ${now}`;
+            
+            humidityValue.textContent = data.humidity;
+            humidityTime.textContent = `Última actualización: ${now}`;
+            
+            pressureValue.textContent = data.pressure;
+            pressureTime.textContent = `Última actualización: ${now}`;
+            
+            co2Value.textContent = data.co2;
+            co2Value.style.color = getColorForCO2(data.co2);
+            co2Time.textContent = `Última actualización: ${now}`;
+            
+            // Actualizar gráfico
+            updateChart(data.temperature, now);
+            
+            // Actualizar alertas
+            updateAlerts(data.alerts);
+        }
+        
+        // Actualizar gráfico
+        function updateChart(temperature, timestamp) {
+            temperatureData.push(temperature);
+            timestamps.push(timestamp);
+            
+            // Mantener solo los últimos N puntos
+            if (temperatureData.length > MAX_DATA_POINTS) {
+                temperatureData.shift();
+                timestamps.shift();
+            }
+            
+            // Actualizar gráfico
+            temperatureChart.data.datasets[0].data = temperatureData;
+            temperatureChart.data.labels = timestamps;
+            temperatureChart.update('none'); // 'none' para actualización sin animación
+        }
+        
+        // Actualizar alertas
+        function updateAlerts(alerts) {
+            const alertsContainer = document.getElementById('alerts');
+            alertsContainer.innerHTML = '';
+            
+            if (alerts && alerts.length > 0) {
+                alerts.forEach(alert => {
+                    const alertEl = document.createElement('div');
+                    alertEl.className = 'alert' + (alert.includes('ALTO') ? ' high' : '');
+                    alertEl.textContent = alert;
+                    alertsContainer.appendChild(alertEl);
+                });
+            } else {
+                const noAlert = document.createElement('div');
+                noAlert.className = 'alert';
+                noAlert.textContent = '✅ No hay alertas activas';
+                alertsContainer.appendChild(noAlert);
+            }
+        }
+        
+        // Funciones auxiliares para colores
+        function getColorForTemp(temp) {
+            if (temp > 28) return '#e74c3c'; // Rojo
+            if (temp < 18) return '#3498db'; // Azul
+            return '#2ecc71'; // Verde
+        }
+        
+        function getColorForCO2(co2) {
+            if (co2 > 1000) return '#e74c3c'; // Rojo
+            if (co2 > 800) return '#f39c12'; // Naranja
+            return '#2ecc71'; // Verde
+        }
+        
+        // Conectar al cargar la página
+        window.onload = function() {
+            connectWebSocket();
+            
+            // Simular desconexión para demostración (opcional)
+            // setTimeout(() => {
+            //     if (ws) ws.close();
+            // }, 15000);
+        };
+        
+        // Reconectar al hacer clic en el estado
+        statusEl.onclick = function() {
+            if (ws && ws.readyState !== WebSocket.OPEN) {
+                connectWebSocket();
+            }
+        };
+    </script>
+</body>
+</html>
